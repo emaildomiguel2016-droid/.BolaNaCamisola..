@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bola Na Camisola - Premium Football Store</title>
+    
+    <!-- Scripts Necessários (CDNs) -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <script>
+        // Configuração do Tailwind
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#cc0000',
+                        gold: '#d4af37',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    animation: {
+                        'shimmer': 'shimmer 2s linear infinite',
+                        'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        shimmer: {
+                            '0%': { transform: 'translateX(-100%)' },
+                            '100%': { transform: 'translateX(100%)' },
+                        },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' },
+                        },
+                        glow: {
+                            'from': { opacity: 0.4 },
+                            'to': { opacity: 0.8 },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #020202;
+            color: white;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .text-glow {
+            text-shadow: 0 0 30px rgba(212, 175, 55, 0.3);
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #d4af37;
+            border-radius: 10px;
+        }
+
+        @keyframes shimmer {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+
+        .animate-shimmer {
+          animation: shimmer 5s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+        const { motion, AnimatePresence } = FramerMotion;
+
+        // --- Helper Components ---
+
+        const Icon = ({ name, size = 20, className = "" }) => {
+            const iconRef = useRef(null);
+            useEffect(() => {
+                if (iconRef.current) {
+                    const iconName = name.split('-').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('');
+                    const IconComponent = lucide[iconName] || lucide.HelpCircle;
+                    const svg = IconComponent({ size, strokeWidth: 2 });
+                    iconRef.current.innerHTML = '';
+                    iconRef.current.appendChild(svg);
+                    Array.from(svg.attributes).forEach(attr => {
+                        if (attr.name === 'class') svg.setAttribute('class', className);
+                    });
+                }
+            }, [name, size, className]);
+            return <span ref={iconRef} className={className} style={{display: 'inline-flex'}}></span>;
+        };
+
+        const BackgroundGlow = ({ color = "primary", size = "large", position = "top-left" }) => {
+            const colorClass = color === "primary" ? "bg-red-600/10" : "bg-yellow-600/5";
+            const sizeClass = size === "small" ? "w-[300px] h-[300px] blur-[80px]" : "w-[600px] h-[600px] blur-[150px]";
+            return <div className={`absolute pointer-events-none -z-10 rounded-full ${colorClass} ${sizeClass} ${position}`}></div>;
+        };
+
+        const SectionHeader = ({ title, subtitle }) => (
+            <div className="mb-8 md:mb-16 relative">
+                <div className="flex items-center gap-3 mb-3 md:mb-4">
+                    <div className="h-[2px] w-10 md:w-12 bg-gradient-to-r from-red-600 to-transparent"></div>
+                    <span className="text-gold uppercase tracking-[0.5em] text-[8px] md:text-xs font-black opacity-80">{subtitle}</span>
+                </div>
+                <h2 className="text-2xl sm:text-4xl md:text-6xl font-display font-black uppercase tracking-tight leading-none text-white text-glow lg:tracking-tighter">{title}</h2>
+            </div>
+        );
+
+        // --- Data ---
+
+        const ALL_JERSEYS = [
+            { name: "Sporting 25/26 Principal", price: "24,99€", image: "https://cdnx.jumpseller.com/bombonera-pt/image/65159599/resize/1000/1000?1751792773", tag: "Campeão", category: "Sporting" },
+            { name: "Sporting 25/26 Alternativa", price: "24,99€", image: "https://img4-cdn.yupoo.store/p/2025/07/28/3/d/3dd7a8ec99edae486d04edfa.jpg", category: "Sporting" },
+            { name: "Sporting 25/26 Terceira", price: "24,99€", image: "https://cdnx.jumpseller.com/bombonera-pt/image/66083424/resize/1000/1000?1754045484", category: "Sporting" },
+            { name: "Sporting Stromp", price: "24,99€", image: "https://img5-cdn.yupoo.store/25/11/05/4/8/486870186a48d7e511d55d17.jpg", tag: "Clássico", category: "Sporting" },
+            { name: "Sporting Alternativa Preta", price: "24,99€", image: "https://img4-cdn.yupoo.store/25/08/13/6/d/6daed069687e539e1d6ed732.webp", category: "Sporting" },
+            { name: "Sporting Cancro Da Mama", price: "24,99€", image: "https://img6-cdn.yupoo.store/25/11/06/d/b/dbf671c1aa64221fe72f0355.webp", category: "Sporting" },
+            { name: "Benfica 25/26 Principal", price: "24,99€", image: "https://img9-cdn.yupoo.store/p/2025/06/12/2/d/2d05c393e35d8aa08474f854.jpg", category: "Benfica" },
+            { name: "FC Porto 25/26 Principal", price: "24,99€", image: "https://www.afabricadastailandesas.com/cdn/shop/files/CamisolaFCPortoPrincipal2526_VersaoHomem-FORNECEDOR_10_800x.jpg?v=1769818424", category: "Porto" },
+            { name: "Real Madrid 25/26 Principal", price: "24,99€", image: "https://acdn-us.mitiendanube.com/stores/001/402/723/products/img_1446-34ad997e186656432217730957038494-1024-1024.webp", tag: "Oficial", category: "Real Madrid" },
+            { name: "Man City 25/26 Principal", price: "24,99€", image: "https://www.afabricadastailandesas.com/cdn/shop/files/CAMISOLAMANCHESTERCITYI2526homem_10_800x.jpg?v=1741700512", tag: "Oficial", category: "Man City" },
+            { name: "Arsenal 25/26 Principal", price: "24,99€", image: "https://acdn-us.mitiendanube.com/stores/001/876/620/products/camisa-arsenal-25-26-2025-206-titular-vermelha-modelo-torcedor-masculina-madueke-odegaard-saka-gabriel-martinelli-jesus-magalhaes-havertz-rice-zinchenko-zubimendi-1-ff9795cd1fae2dea1b17533925267442-640-0.webp", category: "Arsenal" },
+            { name: "Portugal 25/26 Principal", price: "24,99€", image: "https://cdnx.jumpseller.com/bombonera-pt/image/73988734/resize/1200/1200?1774382480", tag: "Oficial", category: "Portugal" },
+        ];
+
+        // --- Components ---
+
+        const Navbar = ({ onNavigate, onSearch, searchTerm, cartCount, onOpenCart }) => {
+            const [isScrolled, setIsScrolled] = useState(false);
+            const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+            useEffect(() => {
+                const handleScroll = () => setIsScrolled(window.scrollY > 50);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            return (
+                <nav className={`fixed top-0 left-0 w-full z-50 transition-all duration-500 ${isScrolled ? 'bg-black/95 backdrop-blur-xl py-4 border-b border-white/5' : 'bg-transparent py-8'}`}>
+                    <div className="max-w-7xl mx-auto px-6 flex justify-between items-center gap-4">
+                        <div className="flex items-center gap-6 flex-1">
+                            <div onClick={() => onNavigate('home')} className="flex items-center gap-3 cursor-pointer shrink-0">
+                                <div className="w-10 h-10 md:w-12 md:h-12 border border-white/10 bg-white rounded-full flex items-center justify-center overflow-hidden">
+                                     <img src="https://mail.google.com/mail/u/0/?ui=2&ik=49a39ff920&attid=0.1&permmsgid=msg-a:r-5077748676653177352&th=19da51ece54adb90&view=fimg&disp=thd&attbid=ANGjdJ9x2Mn06TIX4905DTjJCSDQKaCWKlqsGKgwA31IR2xIJblSIGjq3ZSN6Yf3QDSW114E57dYgRNwWu2BP3-xyhO4OWXlDaz_4_P6bu1S3n3-iiyC9wqp6rFFrdY&ats=2524608000000&sz=w1920-h826&auditContext=forDisplay" className="w-full h-full object-cover" />
+                                </div>
+                            </div>
+                            <div className="hidden md:flex relative items-center flex-1 max-w-[200px]">
+                                <input 
+                                    type="text" placeholder="PESQUISAR..." value={searchTerm}
+                                    onChange={(e) => onSearch(e.target.value)}
+                                    className="w-full bg-white/5 border border-white/10 rounded-full py-2 pl-10 pr-4 text-[9px] font-black text-white focus:outline-none"
+                                />
+                                <Icon name="search" size={12} className="absolute left-4 text-gray-600" />
+                            </div>
+                        </div>
+
+                        <div className="hidden lg:flex gap-8">
+                             {['Início', 'Popular', 'Liga PT', 'Premier', 'Espanha', 'Seleções'].map((item, i) => (
+                                <button key={i} onClick={() => onNavigate(['home', 'best-sellers', 'liga-pt', 'premier-league', 'liga-espanhola', 'selecoes'][i])} className="text-[11px] font-black uppercase tracking-[0.2em] text-gray-400 hover:text-white">
+                                    {item}
+                                </button>
+                             ))}
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                            <button onClick={onOpenCart} className="relative p-2 text-gray-400 hover:text-white">
+                                <Icon name="shopping-bag" size={22} />
+                                {cartCount > 0 && <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[9px] font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-black">{cartCount}</span>}
+                            </button>
+                            <button className="lg:hidden text-white border border-white/10 p-2 rounded-xl" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+                                <Icon name={isMobileMenuOpen ? 'x' : 'menu'} />
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Menu Mobile Simplificado */}
+                    <AnimatePresence>
+                        {isMobileMenuOpen && (
+                            <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} className="fixed inset-0 bg-black pt-24 px-8 flex flex-col gap-6 z-[100] lg:hidden">
+                                {['Início', 'Popular', 'Liga PT', 'Premier', 'Espanha', 'Seleções'].map((item, i) => (
+                                    <button key={i} onClick={() => { onNavigate(['home', 'best-sellers', 'liga-pt', 'premier-league', 'liga-espanhola', 'selecoes'][i]); setIsMobileMenuOpen(false); }} className="text-xl font-black uppercase tracking-widest text-white border-b border-white/5 py-4">
+                                        {item}
+                                    </button>
+                                ))}
+                                <button className="absolute top-8 right-8 text-white" onClick={() => setIsMobileMenuOpen(false)}><Icon name="x" size={32}/></button>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </nav>
+            );
+        };
+
+        const ProductCard = ({ name, price, image, tag, onAddToCart }) => {
+            const [selectedSize, setSelectedSize] = useState(null);
+            const [added, setAdded] = useState(false);
+            const SIZES = ["S", "M", "L", "XL", "2XL"];
+
+            const handleAdd = () => {
+                if (!selectedSize) return alert("Escolha um tamanho primeiro!");
+                onAddToCart({ name, price, image, size: selectedSize });
+                setAdded(true);
+                setTimeout(() => setAdded(false), 2000);
+            };
+
+            return (
+                <div className="glass-card rounded-[32px] overflow-hidden group">
+                    <div className="relative aspect-[3.5/4.5] overflow-hidden">
+                        <img src={image} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                        {tag && <div className="absolute top-4 left-4 bg-red-600/90 text-white text-[8px] font-black px-3 py-1.5 rounded-full uppercase">{tag}</div>}
+                        <div className="absolute bottom-4 left-0 right-0 px-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onClick={handleAdd} className="w-full py-3 bg-white text-black rounded-full font-black text-[10px] uppercase tracking-widest">
+                                {added ? 'ADICIONADO!' : 'ADICIONAR'}
+                            </button>
+                        </div>
+                    </div>
+                    <div className="p-6">
+                        <div className="flex gap-2 mb-4">
+                            {SIZES.map(s => <button key={s} onClick={() => setSelectedSize(s)} className={`w-7 h-7 rounded-lg text-[9px] font-black border transition-all ${selectedSize === s ? 'bg-gold border-gold text-black' : 'border-white/10 text-gray-500'}`}>{s}</button>)}
+                        </div>
+                        <h4 className="font-bold text-sm uppercase tracking-tight mb-2 truncate">{name}</h4>
+                        <p className="text-lg font-black text-white">{price}</p>
+                    </div>
+                </div>
+            );
+        };
+
+        const CartDrawer = ({ isOpen, onClose, items, onRemove }) => {
+            const total = items.length * 24.99;
+            const finalTotal = items.length >= 5 ? 79.99 + (items.length - 5) * 24.99 : total;
+
+            return (
+                <AnimatePresence>
+                    {isOpen && (
+                        <>
+                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[110]" />
+                            <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} className="fixed top-0 right-0 h-full w-full max-w-md bg-zinc-950 z-[120] border-l border-white/5 flex flex-col">
+                                <div className="p-8 border-b border-white/5 flex justify-between items-center">
+                                    <h3 className="text-xl font-black uppercase tracking-tight">O Teu Carrinho</h3>
+                                    <button onClick={onClose} className="text-gray-400"><Icon name="x" size={24} /></button>
+                                </div>
+                                <div className="flex-1 overflow-y-auto p-8 space-y-6 custom-scrollbar">
+                                    {items.length === 0 ? <p className="text-center text-gray-500">O carrinho está vazio.</p> : items.map((it, i) => (
+                                        <div key={i} className="flex gap-4 p-4 bg-white/5 rounded-2xl border border-white/5">
+                                            <img src={it.image} className="w-16 h-20 object-cover rounded-lg" />
+                                            <div className="flex-1">
+                                                <h5 className="font-bold text-xs uppercase">{it.name}</h5>
+                                                <p className="text-[10px] text-gold font-bold">TAMANHO: {it.size}</p>
+                                                <div className="flex justify-between mt-2">
+                                                    <span className="font-black">{it.price}</span>
+                                                    <button onClick={() => onRemove(i)} className="text-[9px] text-red-500 uppercase font-black">Remover</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                {items.length > 0 && (
+                                    <div className="p-8 bg-black/40 border-t border-white/5 space-y-4">
+                                        <div className="flex justify-between items-end">
+                                            <span className="text-xs text-gray-500 font-black uppercase tracking-widest">Total Estimado</span>
+                                            <span className="text-2xl font-black text-white">{finalTotal.toFixed(2).replace('.', ',')}€</span>
+                                        </div>
+                                        <a href={`https://wa.me/351939177400?text=Pedido:%0A${items.map(it => `- ${it.name} (Tamanho ${it.size})`).join('%0A')}`} className="w-full py-5 bg-green-600 rounded-full text-center block font-black text-xs uppercase tracking-widest shadow-xl">Finalizar via WhatsApp</a>
+                                    </div>
+                                )}
+                            </motion.div>
+                        </>
+                    )}
+                </AnimatePresence>
+            );
+        };
+
+        const Foot = ({ onNav }) => (
+            <footer className="py-20 border-t border-white/5 bg-[#050505]">
+                <div className="max-w-7xl mx-auto px-6 text-center">
+                    <div className="mb-10 text-gray-400 max-w-lg mx-auto">Na Bola Na Camisola, encontras camisolas de futebol com ótima qualidade e bons detalhes. Camisola 1.1, igual à que vês em campo.</div>
+                    <div className="flex justify-center gap-8 text-[10px] font-black uppercase tracking-widest text-gray-500">
+                        <button onClick={() => onNav('home')} className="hover:text-gold">Início</button>
+                        <button onClick={() => onNav('info')} className="hover:text-gold">Informação</button>
+                        <a href="https://www.instagram.com/bola_na_camisola" className="hover:text-gold">Instagram</a>
+                    </div>
+                </div>
+            </footer>
+        );
+
+        // --- Main Application ---
+
+        function App() {
+            const [section, setSection] = useState('home');
+            const [searchTerm, setSearchTerm] = useState('');
+            const [cart, setCart] = useState([]);
+            const [isCartOpen, setIsCartOpen] = useState(false);
+
+            const filteredJerseys = useMemo(() => {
+                if (!searchTerm) return ALL_JERSEYS.slice(0, 8);
+                return ALL_JERSEYS.filter(j => j.name.toLowerCase().includes(searchTerm.toLowerCase()));
+            }, [searchTerm]);
+
+            useEffect(() => { window.scrollTo(0,0); }, [section]);
+
+            return (
+                <div className="min-h-screen">
+                    <Navbar onNavigate={setSection} onSearch={(t) => { setSearchTerm(t); t && setSection('search'); }} searchTerm={searchTerm} cartCount={cart.length} onOpenCart={() => setIsCartOpen(true)} />
+                    <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} items={cart} onRemove={(idx) => setCart(cart.filter((_, i) => i !== idx))} />
+                    
+                    <div className="pt-32"></div>
+
+                    <main>
+                        {section === 'home' && (
+                            <section className="h-[90vh] flex items-center justify-center text-center px-6 relative overflow-hidden">
+                                <div className="absolute inset-0 z-0 bg-cover bg-center opacity-30" style={{backgroundImage: "url('https://images.unsplash.com/photo-1524015368236-bbf6f72545b6?q=80&w=2000&auto=format&fit=crop')"}}></div>
+                                <div className="relative z-10 max-w-4xl">
+                                    <span className="text-gold uppercase tracking-[0.6em] text-[10px] mb-8 block font-bold">Premium Football Store</span>
+                                    <h1 className="text-4xl md:text-8xl font-display font-light uppercase tracking-[0.2em] mb-12">As melhores <br/> <span className="text-gold font-black">do mundo</span></h1>
+                                    <button onClick={() => setSection('best-sellers')} className="px-10 py-4 bg-red-600 rounded-full font-black text-xs uppercase tracking-widest border border-white/10 hover:bg-red-700 transition-all">Ver Coleção</button>
+                                </div>
+                            </section>
+                        )}
+
+                        {(section === 'best-sellers' || section === 'home') && (
+                            <section className="py-24 max-w-7xl mx-auto px-6">
+                                <SectionHeader title="Mais Vendidas" subtitle="Coleção 25/26" />
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-10">
+                                    {ALL_JERSEYS.slice(0, 4).map((p, i) => <ProductCard key={i} {...p} onAddToCart={(it) => { setCart([...cart, it]); setIsCartOpen(true); }} />)}
+                                </div>
+                            </section>
+                        )}
+
+                        {(section === 'liga-pt' || section === 'search') && (
+                             <section className="py-24 max-w-7xl mx-auto px-6">
+                                <SectionHeader title={section === 'search' ? `Pesquisa: "${searchTerm}"` : "Liga Portuguesa"} subtitle="Os Nossos Clubes" />
+                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-10">
+                                    {(section === 'search' ? filteredJerseys : ALL_JERSEYS.filter(j => j.category === 'Sporting' || j.category === 'Benfica' || j.category === 'Porto')).map((p, i) => (
+                                        <ProductCard key={i} {...p} onAddToCart={(it) => { setCart([...cart, it]); setIsCartOpen(true); }} />
+                                    ))}
+                                </div>
+                                {section === 'search' && filteredJerseys.length === 0 && <p className="text-center text-gray-500 py-20">Nenhuma camisola encontrada.</p>}
+                            </section>
+                        )}
+
+                        {section === 'info' && (
+                            <section className="py-40 text-center max-w-4xl mx-auto px-6">
+                                <SectionHeader title="Informação" subtitle="Apoio ao Cliente" />
+                                <div className="bg-white/5 p-10 rounded-3xl border border-white/5 flex flex-col gap-6 text-gray-400">
+                                    <p>As nossas encomendas levam em média 7 a 10 dias úteis para chegar.</p>
+                                    <p>Enviamos para todo o Portugal Continental e Ilhas.</p>
+                                    <a href="https://wa.me/351939177400" className="bg-green-600 text-white py-4 rounded-full font-black uppercase text-xs">Falar no WhatsApp</a>
+                                </div>
+                            </section>
+                        )}
+                    </main>
+
+                    <Foot onNav={setSection} />
+                    
+                    {/* Floating WhatsApp */}
+                    <a href="https://wa.me/351939177400" target="_blank" className="fixed bottom-6 right-6 w-16 h-16 bg-green-600 rounded-full shadow-2xl flex items-center justify-center border border-white/10 z-[100] active:scale-90 transition-transform">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" className="w-10 h-10" />
+                    </a>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
